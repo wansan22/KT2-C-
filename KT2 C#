@@ -1,0 +1,302 @@
+Hero.cs
+using System;
+
+namespace HeroSystem
+{
+    public abstract class Hero
+    {
+        public string Name { get; protected set; }
+        public int Level { get; protected set; }
+
+        protected Hero(string name, int level = 1)
+        {
+            Name = name;
+            Level = level;
+        }
+
+        public abstract void UseAbility();
+
+        public virtual void LevelUp()
+        {
+            Level++;
+            Console.WriteLine($"{Name} повысил уровень до {Level}!");
+        }
+    }
+}
+
+IMagicUser.cs
+namespace HeroSystem
+{
+    public interface IMagicUser
+    {
+        void CastSpell();
+    }
+}
+
+IPhysicalFighter.cs
+namespace HeroSystem
+{
+    public interface IPhysicalFighter
+    {
+        void Attack();
+    }
+}
+
+Wizard.cs 
+
+using System;
+
+namespace HeroSystem
+{
+    public class Wizard : Hero, IMagicUser
+    {
+        public Wizard(string name, int level = 1) : base(name, level)
+        {
+        }
+
+        public override void UseAbility()
+        {
+            Console.WriteLine($"{Name} использует магическую защиту!");
+        }
+
+        public void CastSpell()
+        {
+            Console.WriteLine($"{Name} произносит заклинание огня!");
+        }
+
+        public override void LevelUp()
+        {
+            base.LevelUp();
+            Console.WriteLine($"{Name} изучает новое заклинание!");
+        }
+    }
+}
+
+ Warrior.cs
+using System;
+
+namespace HeroSystem
+{
+    public class Warrior : Hero, IPhysicalFighter
+    {
+        public Warrior(string name, int level = 1) : base(name, level)
+        {
+        }
+
+        public override void UseAbility()
+        {
+            Console.WriteLine($"{Name} использует боевой клич!");
+        }
+
+        public void Attack()
+        {
+            Console.WriteLine($"{Name} наносит удар мечом!");
+        }
+
+        public override void LevelUp()
+        {
+            base.LevelUp();
+            Console.WriteLine($"{Name} осваивает новую боевую технику!");
+        }
+    }
+}
+Paladin.cs
+
+using System;
+
+namespace HeroSystem
+{
+    public class Paladin : Hero, IMagicUser, IPhysicalFighter
+    {
+        public Paladin(string name, int level = 1) : base(name, level)
+        {
+        }
+
+        public override void UseAbility()
+        {
+            Console.WriteLine($"{Name} использует божественное благословение!");
+        }
+
+        public void CastSpell()
+        {
+            Console.WriteLine($"{Name} призывает божественный свет!");
+        }
+
+        public void Attack()
+        {
+            Console.WriteLine($"{Name} атакует булавой справедливости!");
+        }
+
+        public override void LevelUp()
+        {
+            base.LevelUp();
+            Console.WriteLine($"{Name} укрепляет веру и боевые навыки!");
+        }
+    }
+}
+
+GameSettings.cs
+
+namespace HeroSystem
+{
+    public static class GameSettings
+    {
+        public static int MaxLevel { get; } = 100;
+
+        public static bool IsLevelValid(int level)
+        {
+            return level < MaxLevel;
+        }
+    }
+}
+
+HeroManager.cs 
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace HeroSystem
+{
+    public class HeroManager<T> where T : Hero
+    {
+        private List<T> heroes = new List<T>();
+
+        public void AddHero(T hero)
+        {
+            if (hero == null)
+            {
+                throw new ArgumentNullException(nameof(hero));
+            }
+
+            heroes.Add(hero);
+            Console.WriteLine($"Герой {hero.Name} добавлен в менеджер!");
+        }
+
+        public bool LevelUpHero(string name)
+        {
+            var hero = heroes.FirstOrDefault(h => h.Name == name);
+            
+            if (hero == null)
+            {
+                Console.WriteLine($"Герой с именем {name} не найден!");
+                return false;
+            }
+
+            if (!GameSettings.IsLevelValid(hero.Level))
+            {
+                Console.WriteLine($"{name} достиг максимального уровня ({GameSettings.MaxLevel}) и не может повысить его дальше!");
+                return false;
+            }
+
+            hero.LevelUp();
+            return true;
+        }
+
+        public void DisplayHeroes()
+        {
+            if (heroes.Count == 0)
+            {
+                Console.WriteLine("В менеджере нет героев!");
+                return;
+            }
+
+            Console.WriteLine("=== Список героев ===");
+            foreach (var hero in heroes)
+            {
+                Console.WriteLine($"Имя: {hero.Name}, Уровень: {hero.Level}, Тип: {hero.GetType().Name}");
+            }
+            Console.WriteLine("=====================\n");
+        }
+
+        public List<T> GetHeroes()
+        {
+            return new List<T>(heroes);
+        }
+    }
+}
+
+using System;
+
+namespace HeroSystem
+{
+    class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.WriteLine("Система управления героями");
+
+        
+            var gandalf = new Wizard("Гэндальф", 50);
+            var aragorn = new Warrior("Арагорн", 45);
+            var uther = new Paladin("Утер", 60);
+            var merlin = new Wizard("Мерлин", 99); // Почти максимальный уровень
+            var conan = new Warrior("Конан", 1);
+
+           
+            var heroManager = new HeroManager<Hero>();
+
+        
+            Console.WriteLine("\n--- Добавление героев ---");
+            heroManager.AddHero(gandalf);
+            heroManager.AddHero(aragorn);
+            heroManager.AddHero(uther);
+            heroManager.AddHero(merlin);
+            heroManager.AddHero(conan);
+
+         
+            Console.WriteLine("\n--- Отображение героев ---");
+            heroManager.DisplayHeroes();
+
+       
+            Console.WriteLine("--- Демонстрация способностей ---");
+            
+            Console.WriteLine("\nВолшебники:");
+            gandalf.UseAbility();
+            gandalf.CastSpell();
+            
+            Console.WriteLine("\nВоины:");
+            aragorn.UseAbility();
+            aragorn.Attack();
+            
+            Console.WriteLine("\nПаладины:");
+            uther.UseAbility();
+            uther.CastSpell();
+            uther.Attack();
+
+       
+            Console.WriteLine("\n--- Повышение уровней ---");
+            
+     
+            Console.WriteLine("\nПовышение уровня Конана:");
+            heroManager.LevelUpHero("Конан");
+            
+            
+            Console.WriteLine("\nПопытка повысить уровень Мерлина (уровень 99):");
+            heroManager.LevelUpHero("Мерлин");
+            
+     
+            Console.WriteLine("\nПовышение уровня Мерлина до максимума:");
+            merlin.Level = GameSettings.MaxLevel - 1;
+            heroManager.LevelUpHero("Мерлин");
+            
+        
+            Console.WriteLine("\nПопытка повысить уровень Мерлина сверх максимума:");
+            heroManager.LevelUpHero("Мерлин");
+
+        
+            Console.WriteLine("\n--- Итоговое состояние героев ---");
+            heroManager.DisplayHeroes();
+
+           
+            Console.WriteLine("--- Проверка валидности уровней ---");
+            Console.WriteLine($"Максимальный уровень в игре: {GameSettings.MaxLevel}");
+            Console.WriteLine($"Уровень 50 валиден? {GameSettings.IsLevelValid(50)}");
+            Console.WriteLine($"Уровень 100 валиден? {GameSettings.IsLevelValid(100)}");
+            Console.WriteLine($"Уровень 150 валиден? {GameSettings.IsLevelValid(150)}");
+
+            Console.WriteLine("\n=== Программа завершена ===");
+            Console.ReadKey();
+        }
+    }
+}
